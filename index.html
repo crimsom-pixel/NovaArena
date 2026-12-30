@@ -1,0 +1,1203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaArena • Burgundy Neon Room Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --neon-cyan: #22d3ee;
+      --neon-pink: #fb7185;
+      --neon-amber: #fbbf24;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(251, 113, 133, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.14), transparent 44%),
+        radial-gradient(circle at 50% 85%, rgba(192, 132, 252, 0.14), transparent 48%),
+        linear-gradient(155deg, #160208 0%, #290612 48%, #3c0819 100%);
+      color: #fff1f5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .tv-scanlines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      pointer-events: none;
+    }
+    .neon-panel {
+      background: rgba(34, 5, 15, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(251, 113, 133, 0.28);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(251, 113, 133, 0.06);
+    }
+    .neon-border-cyan { border-color: rgba(34, 211, 238, 0.55); box-shadow: 0 0 20px rgba(34, 211, 238, 0.22); }
+    .neon-border-pink { border-color: rgba(251, 113, 133, 0.65); box-shadow: 0 0 22px rgba(251, 113, 133, 0.26); }
+    .neon-border-amber { border-color: rgba(251, 191, 36, 0.6); box-shadow: 0 0 22px rgba(251, 191, 36, 0.22); }
+    .sitcom-stage {
+      position: relative;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(69, 9, 28, 0.92), rgba(25, 4, 11, 0.95));
+      border: 2px solid rgba(251, 113, 133, 0.45);
+      box-shadow: 0 0 35px rgba(251, 113, 133, 0.22), inset 0 0 30px rgba(34, 211, 238, 0.08);
+      overflow: hidden;
+    }
+
+    .hello-word { display: inline-block; animation: sitcomPop 0.55s ease; }
+    @keyframes sitcomPop {
+      0% { opacity: 0; transform: scale(0.76) rotate(-4deg); filter: blur(4px); }
+      65% { opacity: 1; transform: scale(1.06) rotate(1.5deg); filter: blur(0); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .hello-style-0 { font-family: 'Fredoka', sans-serif; color: #fde047; text-shadow: 4px 4px 0px #be123c, 0 0 24px rgba(253, 224, 71, 0.65); }
+    .hello-style-1 { font-family: 'Syne', sans-serif; color: #67e8f9; text-shadow: -3px 3px 0px #9333ea, 3px -3px 0px #f43f5e; text-transform: uppercase; }
+    .hello-style-2 { font-family: 'Fredoka', sans-serif; color: #fda4af; text-shadow: 0 0 12px #fb7185, 3px 3px 0px #1e1b4b; }
+    .hello-style-3 { font-family: 'Syne', sans-serif; color: #fef08a; background: linear-gradient(90deg, #22d3ee, #f472b6, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .playing-card {
+      width: 72px; height: 106px; border-radius: 10px;
+      background: linear-gradient(155deg, #fffdf9 0%, #f8fafc 60%, #e2e8f0 100%);
+      border: 1.5px solid #cbd5e1; position: relative; display: flex; flex-direction: column;
+      justify-content: space-between; padding: 6px; user-select: none; cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.48); transition: transform 0.16s ease;
+    }
+    @media (min-width: 640px) { .playing-card { width: 82px; height: 120px; padding: 7px 8px; } }
+    .playing-card:hover { transform: translateY(-8px); border-color: #22d3ee; }
+    .playing-card.red { color: #dc2626; }
+    .playing-card.black { color: #0f172a; }
+    .playing-card.trump-card { border-color: #fbbf24; box-shadow: 0 0 16px rgba(251, 191, 36, 0.5); }
+    .playing-card.back { background: linear-gradient(145deg, #3b0718, #19030a); border: 2.5px solid #fda4af; cursor: default; }
+    .playing-card.back:hover { transform: none; }
+    .card-corner { display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 800; font-size: 13px; width: fit-content; }
+    .card-corner-bottom { align-self: flex-end; transform: rotate(180deg); }
+    .card-pip-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 28px; font-weight: 800; pointer-events: none; }
+    .bomb-pulse { animation: bombBeat 0.7s infinite alternate; }
+    @keyframes bombBeat {
+      from { transform: scale(1); filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.55)); }
+      to { transform: scale(1.12); filter: drop-shadow(0 0 28px rgba(251, 191, 36, 0.9)); }
+    }
+    .fade-in { animation: fadeView 0.24s ease-out; }
+    @keyframes fadeView { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-500 selection:text-white">
+  <div class="fixed inset-0 tv-scanlines z-0"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-rose-950/95 border border-cyan-400/60 text-cyan-200 text-xs sm:text-sm font-semibold shadow-2xl fade-in"></div>
+  <div class="relative z-10 max-w-6xl mx-auto px-4 py-5 sm:py-7">
+    <header class="neon-panel rounded-2xl px-4 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
+      <button type="button" onclick="leaveRoomToLobby(false)" class="flex items-center gap-3 text-left focus:outline-none">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-600 via-fuchsia-700 to-cyan-600 p-[1.5px]">
+          <div class="w-full h-full rounded-[10px] bg-[#22050f] flex items-center justify-center">
+            <svg class="w-6 h-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="12 2 19 8 19 16 12 22 5 16 5 8 12 2"></polygon>
+              <path d="M9 15V9l6 6V9"></path>
+            </svg>
+          </div>
+        </div>
+        <div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-lg sm:text-xl font-extrabold text-white">NovaArena</span>
+            <span id="fb-status-pill" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40">LOCAL</span>
+          </div>
+          <p class="text-[11px] text-rose-200/70" data-i18n="tagline">Burgundy Neon Multiplayer Lounge</p>
+        </div>
+      </button>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="header-back-lobby-btn" type="button" onclick="leaveRoomToLobby(false)" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-950/80 hover:bg-rose-900 text-rose-100 border border-rose-500/40 transition">
+          ← <span data-i18n="leaveRoomBtn">Leave</span>
+        </button>
+        <div class="flex items-center bg-[#180309] p-1 rounded-xl border border-rose-500/35">
+          <button id="lang-en" type="button" onclick="setLanguage('en')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition">EN</button>
+          <button id="lang-ru" type="button" onclick="setLanguage('ru')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition">RU</button>
+          <button id="lang-uz" type="button" onclick="setLanguage('uz')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition">UZ</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGE 1 -->
+    <section id="page-1" class="fade-in max-w-2xl mx-auto">
+      <div class="sitcom-stage p-6 sm:p-9 mb-6 text-center">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-widest text-rose-300/80 mb-4">
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>CH-01 • SITCOM NEON</span>
+          <span id="sitcom-style-badge" class="px-2.5 py-0.5 rounded-full bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">RETRO POP</span>
+        </div>
+        <div class="py-4 min-h-[120px] flex flex-col items-center justify-center">
+          <div id="sitcom-hello-word" class="hello-word hello-style-0 text-5xl sm:text-7xl font-extrabold select-none">Hello!</div>
+          <p class="mt-3 text-xs sm:text-sm text-rose-100/80 font-medium" data-i18n="sitcomSubtitle">Tonight's live party lineup on NovaArena!</p>
+        </div>
+        <div class="flex items-center justify-center gap-2 mt-2">
+          <button type="button" onclick="setSitcomStyle(0)" class="w-2.5 h-2.5 rounded-full bg-amber-300" aria-label="Style 1"></button>
+          <button type="button" onclick="setSitcomStyle(1)" class="w-2.5 h-2.5 rounded-full bg-cyan-300" aria-label="Style 2"></button>
+          <button type="button" onclick="setSitcomStyle(2)" class="w-2.5 h-2.5 rounded-full bg-rose-400" aria-label="Style 3"></button>
+          <button type="button" onclick="setSitcomStyle(3)" class="w-2.5 h-2.5 rounded-full bg-fuchsia-400" aria-label="Style 4"></button>
+        </div>
+      </div>
+      <div class="neon-panel rounded-2xl p-6 sm:p-8 space-y-5">
+        <div>
+          <label for="entry-name-input" class="block text-xs font-bold uppercase tracking-wider text-rose-200 mb-2" data-i18n="yourNameLabel">Your Name</label>
+          <input id="entry-name-input" type="text" maxlength="24" class="w-full bg-[#160208]/90 border border-rose-500/40 focus:border-cyan-400 rounded-xl px-4 py-3 text-white focus:outline-none" data-i18n-placeholder="yourNamePlaceholder" placeholder="Enter your nickname..." />
+        </div>
+        <div>
+
+          <label for="entry-room-input" class="block text-xs font-bold uppercase tracking-wider text-cyan-200 mb-2" data-i18n="enterRoomCodeLabel">Room Code to Join Host Game</label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="entry-room-input" type="text" maxlength="6" class="flex-1 bg-[#160208]/90 border border-cyan-400/40 focus:border-cyan-300 rounded-xl px-4 py-3 text-white uppercase tracking-widest font-bold focus:outline-none" data-i18n-placeholder="roomCodePlaceholder" placeholder="e.g. NV84KZ" />
+            <button type="button" onclick="joinHostedRoomFromLobby()" class="px-6 py-3 rounded-xl font-extrabold text-sm bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/60 transition" data-i18n="joinGameBtn">Join Game →</button>
+          </div>
+        </div>
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-rose-500/25"></div>
+          <span class="px-3 text-[11px] font-bold uppercase tracking-widest text-rose-300/65" data-i18n="orLabel">OR</span>
+          <div class="flex-grow border-t border-rose-500/25"></div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="block text-xs font-bold uppercase tracking-wider text-amber-200" data-i18n="pickGameForRoomLabel">1. Choose 1 Game to Create Room</span>
+            <span id="selected-game-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/35">-</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="pick-game-bomb" onclick="selectGameForRoom('bomb')" class="p-3 rounded-xl text-left bg-[#160208]/90 border border-rose-500/35 hover:border-amber-400 transition">
+              <div class="text-sm font-extrabold text-white">💣 <span data-i18n="gameBombTitle">Shartli Bomba</span></div>
+            </button>
+            <button type="button" id="pick-game-mafia" onclick="selectGameForRoom('mafia')" class="p-3 rounded-xl text-left bg-[#160208]/90 border border-rose-500/35 hover:border-rose-400 transition">
+              <div class="text-sm font-extrabold text-white">🎭 <span data-i18n="gameMafiaTitle">Mafia</span></div>
+            </button>
+            <button type="button" id="pick-game-durak" onclick="selectGameForRoom('durak')" class="p-3 rounded-xl text-left bg-[#160208]/90 border border-rose-500/35 hover:border-cyan-400 transition">
+              <div class="text-sm font-extrabold text-white">♠♥ <span data-i18n="gameDurakTitle">Durak</span></div>
+            </button>
+            <button type="button" id="pick-game-emoji" onclick="selectGameForRoom('emoji')" class="p-3 rounded-xl text-left bg-[#160208]/90 border border-rose-500/35 hover:border-amber-400 transition">
+              <div class="text-sm font-extrabold text-white">🎬 <span data-i18n="gameEmojiTitle">Movie / Series Emoji</span></div>
+            </button>
+          </div>
+        </div>
+
+        <button id="create-room-btn" type="button" onclick="createHostGame()" class="w-full py-3.5 px-6 rounded-xl font-extrabold text-base text-white bg-gradient-to-r from-rose-600 via-pink-600 to-amber-500 hover:brightness-110 shadow-[0_0_24px_rgba(244,63,94,0.45)] transition" data-i18n="createHostGameBtn">
+          ✦ Create Host Game
+        </button>
+        <p id="room-limit-hint" class="text-xs text-center text-rose-200/65" data-i18n="roomLimitHint">1 active room per host • 20s cooldown between creations</p>
+      </div>
+    </section>
+
+    <!-- PAGE 2 -->
+    <section id="page-2" class="hidden fade-in space-y-6">
+      <div class="neon-panel neon-border-cyan rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-
+
+between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300" data-i18n="activeRoomLabel">Room Code</span>
+            <span id="host-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/40">★ HOST</span>
+            <span id="room-players-count-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/35">0 players</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span id="current-room-code" class="text-3xl sm:text-4xl font-extrabold tracking-[0.2em] text-amber-300">------</span>
+            <span class="text-xs sm:text-sm text-rose-100/80"><span data-i18n="playingAsLabel">Playing as</span>: <strong id="current-player-name" class="text-cyan-300">Player</strong></span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="copyRoomCode()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-950/90 hover:bg-rose-900 text-rose-100 border border-rose-500/45 transition"># <span data-i18n="copyCodeBtn">Copy Code</span></button>
+          <button type="button" onclick="copyRoomInviteLink()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 transition">🔗 <span data-i18n="copyInviteBtn">Invite Link</span></button>
+          <button id="hub-back-games-btn" type="button" onclick="returnToRoomGames()" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 transition">🎮 <span data-i18n="allGamesBtn">All Games</span></button>
+          <button id="host-close-room-btn" type="button" onclick="closeRoomAsHost()" class="hidden px-3.5 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition" data-i18n="closeRoomBtn">✕ Close Room</button>
+        </div>
+      </div>
+
+      <div class="neon-panel neon-border-amber rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg sm:text-xl font-extrabold text-amber-300" data-i18n="scoreboardTitle">Live Room Scoreboard</h3>
+            <p class="text-xs text-rose-200/70" data-i18n="scoreboardDesc">Real-time players in this room only (no bots).</p>
+          </div>
+          <div id="host-score-controls" class="hidden flex items-center gap-2">
+            <button type="button" onclick="resetAllScores()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-400/40 transition" data-i18n="resetScoresBtn">Reset Scores</button>
+          </div>
+        </div>
+        <div id="room-scoreboard-rows" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div id="room-games-grid-view">
+        <div class="mb-4">
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white" data-i18n="selectRoomGameTitle">Choose a Room Game</h2>
+          <p class="text-xs sm:text-sm text-rose-200/75" data-i18n="selectRoomGameDesc">All games run inside your isolated room code.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div onclick="openRoomGame('bomb')" class="neon-panel neon-border-amber rounded-2xl p-5 cursor-pointer hover:-translate-y-1 transition flex flex-col justify-between">
+
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">💣</span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200">Round Two</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-white mb-1.5" data-i18n="gameBombTitle">Shartli Bomba</h3>
+              <p class="text-xs text-rose-100/75" data-i18n="gameBombDesc">3 conditions per player, live passing bomb, random penalty, one-time delete.</p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-rose-500/25 flex justify-between text-xs font-bold text-amber-300"><span>LIVE</span><span data-i18n="launchBtn">Launch →</span></div>
+          </div>
+          <div onclick="openRoomGame('mafia')" class="neon-panel neon-border-pink rounded-2xl p-5 cursor-pointer hover:-translate-y-1 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-2xl">🎭</span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200">Day/Night</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-white mb-1.5" data-i18n="gameMafiaTitle">Mafia</h3>
+              <p class="text-xs text-rose-100/75" data-i18n="gameMafiaDesc">Random roles & shared Day/Night room phase.</p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-rose-500/25 flex justify-between text-xs font-bold text-rose-300"><span>LIVE</span><span class="text-cyan-300" data-i18n="launchBtn">Launch →</span></div>
+          </div>
+          <div onclick="openRoomGame('durak')" class="neon-panel neon-border-cyan rounded-2xl p-5 cursor-pointer hover:-translate-y-1 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-11 h-11 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-xl font-black text-cyan-200">♠♥</span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200">36 Cards</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-white mb-1.5" data-i18n="gameDurakTitle">Durak</h3>
+              <p class="text-xs text-rose-100/75" data-i18n="gameDurakDesc">Classic cards with trump suit & room table.</p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-rose-500/25 flex justify-between text-xs font-bold text-cyan-300"><span>LIVE</span><span data-i18n="launchBtn">Launch →</span></div>
+          </div>
+          <div onclick="openRoomGame('emoji')" class="neon-panel neon-border-amber rounded-2xl p-5 cursor-pointer hover:-translate-y-1 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">🎬</span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200">15 Rounds</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-white mb-1.5" data-i18n="gameEmojiTitle">Movie / Series Emoji</h3>
+              <p class="text-xs text-rose-100/75" data-i18n="gameEmojiDesc">15 shuffled rounds sorted Easy → Hard.</p>
+            </div>
+            <div class="pt-3 mt-3 border-t border-rose-500/25 flex justify-between text-xs font-bold text-amber-300"><span>LIVE</span><span class="text-cyan-300" data-i18n="launchBtn">Launch →</span></div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE: BOMB -->
+      <div id="stage-bomb" class="hidden neon-panel rounded-2xl p-5 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-rose-500/25">
+          <div>
+            <h3 class="text-2xl font-extrabold text-white" data-i18n="gameBombTitle">Shartli Bomba</h3>
+            <p class="text-xs text-rose-200/75" id="bomb-round-label">Round 1 • 0</p>
+          </div>
+          <span id="bomb-phase-pill" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40">SETUP</span>
+        </div>
+        <div id="bomb-writing-box" class="rounded-2xl bg-[#160208]/90 border border-rose-500/35 p-5 space-y-3">
+          <h4 class="text-base font-extrabold text-cyan-300" data-i18n="bombWriteTitle">Write 3 conditions (shart) for the room</h4>
+          <input id="bomb-c1" type="text" maxlength="120" class="w-full bg-[#22050f] border border-rose-500/35 rounded-xl px-4 py-2.5 text-sm text-white" />
+          <input id="bomb-c2" type="text" maxlength="120" class="w-full bg-[#22050f] border border-rose-500/35 rounded-xl px-4 py-2.5 text-sm text-white" />
+          <input id="bomb-c3" type="text" maxlength="120" class="w-full bg-[#22050f] border border-rose-500/35 rounded-xl px-4 py-2.5 text-sm text-white" />
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" onclick="submitBombConditions()" class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-cyan-500/25 hover:bg-cyan-500/40 text-cyan-200 border border-cyan-400/60 transition" data-i18n="saveConditionsBtn">Save 3 Conditions</button>
+            <button id="bomb-start-btn" type="button" onclick="startBombGameAsHost()" class="hidden px-5 py-2.5 rounded-xl text-sm font-extrabold bg-gradient-to-r from-rose-600 to-amber-500 text-white transition" data-i18n="startBombBtn">💣 Start Bomb</button>
+          </div>
+          <p id="bomb-submitted-status" class="text-xs text-rose-200/75"></p>
+        </div>
+        <div id="bomb-active-box" class="hidden rounded-2xl bg-[#160208]/90 border border-rose-500/45 p-6 text-center space-y-4">
+          <div class="text-6xl bomb-pulse select-none">💣</div>
+          <div class="text-4xl sm:text-5xl font-extrabold text-amber-300" id="bomb-timer-display">00s</div>
+          <p class="text-sm text-rose-100"><span id="bomb-holder-prefix">Holder</span>: <strong id="bomb-holder-name" class="text-cyan-300 text-lg">-</strong></p>
+          <button id="bomb-pass-btn" type="button" onclick="passBombToRandomPlayer()" class="hidden px-6 py-3 rounded-xl text-sm font-extrabold bg-gradient-to-r from-cyan-500 to-blue-600 text-white transition" data-i18n="passBombBtn">⚡ Pass Bomb</button>
+        </div>
+        <div id="bomb-penalty-box" class="hidden rounded-2xl bg-rose-950/70 border-2 border-rose-400 p-6 text-center space-y-4">
+          <div class="text-5xl">💥</div>
+          <p class="text-sm uppercase tracking-wider text-amber-300 font-extrabold" id="bomb-victim-label">-</p>
+          <div class="rounded-xl bg-[#160208]/90 border border-amber-400/40 p-4 text-lg sm:text-xl font-extrabold text-white" id="bomb-current-condition">-</div>
+          <button type="button" onclick="completeBombCondition()" class="px-6 py-3 rounded-xl text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition" data-i18n="completedBtn">✓ Bajarildi</button>
+        </div>
+        <div id="bomb-round-two-box" class="hidden rounded-2xl bg-amber-950/50 border-2 border-amber-400 p-6 text-center space-y-4">
+          <div class="text-4xl">🏁</div>
+          <h4 class="text-xl font-extrabold text-amber-300" data-i18n="allConditionsDone">All conditions completed!</h4>
+          <div id="bomb-host-round-two-controls" class="hidden flex flex-wrap justify-center gap-3">
+            <button type="button" onclick="startRoundTwo()" class="px-6 py-3 rounded-xl text-sm font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition" data-i18n="roundTwoPrompt">Round Two boshlansinmi?</button>
+
+            <button type="button" onclick="closeRoomAsHost()" class="px-6 py-3 rounded-xl text-sm font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition" data-i18n="closeRoomBtn">✕ Close Room</button>
+          </div>
+          <p id="bomb-guest-wait-msg" class="hidden text-sm text-rose-100/80" data-i18n="waitingHostRoundTwo">Waiting for Host...</p>
+        </div>
+      </div>
+
+      <!-- STAGE: MAFIA -->
+      <div id="stage-mafia" class="hidden neon-panel rounded-2xl p-5 sm:p-7 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-rose-500/25">
+          <h3 class="text-2xl font-extrabold text-white" data-i18n="gameMafiaTitle">Mafia</h3>
+          <div class="flex items-center gap-2">
+            <span id="mafia-room-phase-pill" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-950/90 text-cyan-300 border border-cyan-400/40">🌙 Night 1</span>
+            <button type="button" onclick="toggleMafiaRoomPhase()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-cyan-500/20 text-cyan-200 border border-cyan-400/50" data-i18n="switchPhaseBtn">Day / Night</button>
+          </div>
+        </div>
+        <button type="button" onclick="dealMafiaToRoomPlayers()" class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-gradient-to-r from-rose-600 to-fuchsia-600 text-white" data-i18n="dealMafiaBtn">🎲 Deal Roles</button>
+        <div id="mafia-my-role-card" class="hidden rounded-2xl bg-[#160208] border border-amber-400/50 p-5 text-center">
+          <p class="text-xs uppercase text-rose-300 font-bold" data-i18n="yourSecretRole">Your Secret Role</p>
+          <p id="mafia-my-role-text" class="text-3xl font-extrabold text-amber-300 mt-1">-</p>
+        </div>
+      </div>
+
+      <!-- STAGE: DURAK -->
+      <div id="stage-durak" class="hidden neon-panel rounded-2xl p-5 sm:p-7 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-rose-500/25">
+          <div>
+            <h3 class="text-2xl font-extrabold text-white" data-i18n="gameDurakTitle">Durak</h3>
+            <p id="durak-status-line" class="text-xs text-cyan-300 font-semibold"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1.5 rounded-xl bg-[#180309] border border-rose-500/35 text-xs font-bold"><span data-i18n="deckLabel">Deck</span>: <span id="durak-deck-count">24</span></span>
+            <span class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/45 text-xs font-bold text-amber-200"><span data-i18n="trumpLabel">Trump</span>: <span id="durak-trump-pip">♠</span></span>
+            <button type="button" onclick="startDurakMatch()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-cyan-500/20 text-cyan-200 border border-cyan-400/50" data-i18n="shuffleBtn">↻ Shuffle</button>
+          </div>
+        </div>
+        <div id="durak-rival-cards" class="flex flex-wrap gap-2 min-h-[104px]"></div>
+        <div class="rounded-2xl bg-[#140208]/90 border border-cyan-400/30 p-4 min-h-[150px] flex flex-col justify-between">
+          <div id="durak-table-pairs" class="flex flex-wrap justify-center gap-4"></div>
+          <div class="flex justify-center gap-3 mt-3">
+            <button id="durak-bita-btn" type="button" onclick="durakPassBita()" class="hidden px-4 py-2 rounded-xl text-xs font-extrabold bg-cyan-600 text-white" data-i18n="bitaBtn">Bita</button>
+            <button id="durak-take-btn" type="button" onclick="durakTakeTable()" class="hidden px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 text-white" data-i18n="takeBtn">Take</button>
+          </div>
+        </div>
+        <div id="durak-player-cards" class="flex flex-wrap gap-2 min-h-[118px]"></div>
+      </div>
+
+      <!-- STAGE: EMOJI -->
+      <div id="stage-emoji" class="hidden neon-panel rounded-2xl p-5 sm:p-7 space-y-4 text-center">
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-rose-500/25">
+          <h3 class="text-2xl font-extrabold text-white" data-i18n="gameEmojiTitle">Movie / Series Emoji</h3>
+          <div class="flex items-center gap-2">
+            <span id="emoji-round-badge" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/15 text-amber-300">Round 1 / 15</span>
+            <button type="button" onclick="startEmojiMatch()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/50" data-i18n="newEmojiBtn">New 15 Rounds</button>
+          </div>
+        </div>
+        <div id="emoji-clues" class="text-5xl py-3">🎬✨</div>
+        <div class="max-w-md mx-auto flex gap-2">
+          <input id="emoji-guess-input" type="text" onkeydown="if(event.key==='Enter') submitEmojiGuess()" class="flex-1 bg-[#160208] border border-rose-500/40 rounded-xl px-4 py-2.5 text-sm text-white" data-i18n-placeholder="emojiPlaceholder" placeholder="Type title..." />
+          <button type="button" onclick="submitEmojiGuess()" class="px-5 py-2.5 rounded-xl text-sm font-extrabold bg-cyan-500/25 text-cyan-200 border border-cyan-400/60" data-i18n="guessBtn">Guess</button>
+        </div>
+        <div class="flex justify-center gap-2">
+          <button type="button" onclick="revealEmojiAnswer()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-950 text-rose-200" data-i18n="revealBtn">Reveal</button>
+          <button type="button" onclick="nextEmojiRound()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-200" data-i18n="nextBtn">Next →</button>
+        </div>
+        <p id="emoji-feedback" class="text-sm font-bold text-cyan-300 min-h-[20px]"></p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyA30yykFiHEoYSHqv8iJmI5uIbet1W5k1s",
+        authDomain: "novaarena-41b86.firebaseapp.com",
+        databaseURL: "https://novaarena-41b86-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "novaarena-41b86",
+        storageBucket: "novaarena-41b86.firebasestorage.app",
+        messagingSenderId: "642432433227",
+        appId: "1:642432433227:web:262edae22f69250782e1ce",
+        measurementId: "G-MX23Z5YWNJ"
+      };
+
+      let db = null;
+      const isFirebaseConfigured = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL);
+      if (isFirebaseConfigured && window.firebase) {
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          db = firebase.database();
+          const pill = document.getElementById("fb-status-pill");
+          pill.textContent = "FIREBASE LIVE";
+          pill.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/40";
+        } catch (err) {
+          console.error("Firebase init error:", err);
+          db = null;
+        }
+      }
+
+      const localBus = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("novaarena_rooms_v2") : null;
+
+
+      const I18N = {
+        en: {
+          tagline: "Burgundy Neon Multiplayer Lounge", leaveRoomBtn: "Leave", sitcomSubtitle: "Tonight's live party lineup on NovaArena!",
+          yourNameLabel: "Your Name", yourNamePlaceholder: "Enter your nickname...", enterRoomCodeLabel: "Room Code to Join Host Game",
+          roomCodePlaceholder: "e.g. NV84KZ", joinGameBtn: "Join Game →", orLabel: "OR",
+          pickGameForRoomLabel: "1. Choose 1 Game to Create Room", noneSelected: "None selected",
+          createHostGameBtn: "✦ Create Host Game",
+          roomLimitHint: "1 active room per host • 20s cooldown between creations",
+          activeRoomLabel: "Room Code", playingAsLabel: "Playing as", copyCodeBtn: "Copy Code", copyInviteBtn: "Invite Link",
+          allGamesBtn: "All Games", closeRoomBtn: "✕ Close Room", scoreboardTitle: "Live Room Scoreboard",
+          scoreboardDesc: "Real-time players in this room only (no bots).", resetScoresBtn: "Reset Scores",
+          selectRoomGameTitle: "Choose a Room Game", selectRoomGameDesc: "All games run inside your isolated room code.",
+          launchBtn: "Launch →", gameBombTitle: "Shartli Bomba",
+          gameBombDesc: "3 conditions per player, live passing bomb, random penalty, one-time delete.",
+          gameMafiaTitle: "Mafia", gameMafiaDesc: "Random roles & shared Day/Night room phase.",
+          gameDurakTitle: "Durak", gameDurakDesc: "Classic cards with trump suit & room table.",
+          gameEmojiTitle: "Movie / Series Emoji", gameEmojiDesc: "15 shuffled rounds sorted Easy → Hard.",
+          bombWriteTitle: "Write 3 conditions (shart) for the room", saveConditionsBtn: "Save 3 Conditions",
+          startBombBtn: "💣 Start Bomb", passBombBtn: "⚡ Pass Bomb", completedBtn: "✓ Completed (Delete & Next)",
+          allConditionsDone: "All conditions completed!", roundTwoPrompt: "Start Round Two?",
+          waitingHostRoundTwo: "Waiting for Host to start Round Two or close the room...",
+          switchPhaseBtn: "Day / Night", dealMafiaBtn: "🎲 Deal Roles", yourSecretRole: "Your Secret Role",
+          deckLabel: "Deck", trumpLabel: "Trump", shuffleBtn: "↻ Shuffle", bitaBtn: "Bita", takeBtn: "Take",
+          newEmojiBtn: "New 15 Rounds", emojiPlaceholder: "Type title...", guessBtn: "Guess", revealBtn: "Reveal", nextBtn: "Next →",
+          bomb: {
+            p1: "Spill the tea...", p2: "Confess a secret...", p3: "Do 10 jumping jacks...",
+            holder: "Holder", exploded: "Exploded on",
+            roundInfo: (r, left) => `Round ${r} • Remaining conditions: ${left}`,
+            submitted: (sub, total, pool) => `Submitted: ${sub}/${total} • Pool: ${pool}`,
+            needAll: "Please fill in all 3 conditions!", saved: "3 conditions saved!",
+            wrongTurn: "Only the current bomb holder can pass it!",
+            doneToast: "Condition completed & deleted!"
+          }
+        },
+        uz: {
+          tagline: "Bordo neon ko‘p o‘yinchili zal", leaveRoomBtn: "Chiqish", sitcomSubtitle: "NovaArena kechki jonli o‘yinlari!",
+          yourNameLabel: "Ismingiz", yourNamePlaceholder: "Taxallusingizni kiriting...", enterRoomCodeLabel: "Xonaga kirish kodi",
+          roomCodePlaceholder: "masalan, NV84KZ", joinGameBtn: "Kirish →", orLabel: "YOKI",
+          pickGameForRoomLabel: "1. Xona yaratish uchun 1 ta o‘yin tanlang", noneSelected: "Tanlanmagan",
+          createHostGameBtn: "✦ Xona yaratish (Host)",
+          roomLimitHint: "Har bir hostga 1 ta faol xona • 20s kutish oralig‘i",
+          activeRoomLabel: "Xona kodi", playingAsLabel: "O‘yinchi", copyCodeBtn: "Kodni nusxalash", copyInviteBtn: "Taklif havolasi",
+          allGamesBtn: "Barcha o‘yinlar", closeRoomBtn: "✕ Xonani yopish", scoreboardTitle: "Jonli Xona Scoreboard",
+          scoreboardDesc: "Faqat shu xonadagi o‘yinchilar (botsiz).", resetScoresBtn: "Ballarni nollash",
+          selectRoomGameTitle: "Xona o‘yinini tanlang", selectRoomGameDesc: "Barcha o‘yinlar izolyatsiya qilingan xona kodi ichida ishlaydi.",
+          launchBtn: "Boshlash →", gameBombTitle: "Shartli Bomba",
+          gameBombDesc: "Har kimdan 3 ta shart, aylanuvchi bomba, tasodifiy shart, bir martalik o‘chirish.",
+          gameMafiaTitle: "Mafiya", gameMafiaDesc: "Tasodifiy rollar va umumiy Kun/Tun fazasi.",
+          gameDurakTitle: "Durak", gameDurakDesc: "Kozir bilan klassik karta va xona stoli.",
+          gameEmojiTitle: "Film / Serial Emoji", gameEmojiDesc: "15 ta tasodifiy raund (Oson → Qiyin).",
+          bombWriteTitle: "Xona uchun 3 ta shart yozing", saveConditionsBtn: "3 ta shartni saqlash",
+          startBombBtn: "💣 Bombni boshlash", passBombBtn: "⚡ Bombni uzatish", completedBtn: "✓ Bajarildi (O‘chirish va 
+
+keyingi)",
+          allConditionsDone: "Barcha shartlar tugadi!", roundTwoPrompt: "Round Two boshlansinmi?",
+          waitingHostRoundTwo: "Host Round Two yoki xonani yopish qarorini kutmoqda...",
+          switchPhaseBtn: "Kun / Tun", dealMafiaBtn: "🎲 Rollarni tarqatish", yourSecretRole: "Sizning maxfiy rolingiz",
+          deckLabel: "Dasta", trumpLabel: "Kozir", shuffleBtn: "↻ Aralashtirish", bitaBtn: "Bita", takeBtn: "Olish",
+          newEmojiBtn: "Yangi 15 raund", emojiPlaceholder: "Nomini yozing...", guessBtn: "Topish", revealBtn: "Javob", nextBtn: "Keyingi →",
+          bomb: {
+            p1: "Sirrni oching...", p2: "Eng noqulay vaziyatni aytib bering...", p3: "Telefoningizdagi 5-chi rasmga izoh bering...",
+            holder: "Bomba egasi", exploded: "Portladi",
+            roundInfo: (r, left) => `Round ${r} • Qolgan shartlar: ${left}`,
+            submitted: (sub, total, pool) => `Topshirdi: ${sub}/${total} • Bazada: ${pool} ta shart`,
+            needAll: "3 ta shartning barchasini yozing!", saved: "3 ta shart bazaga qo‘shildi!",
+            wrongTurn: "Bombni faqat hozirgi egasi uzata oladi!",
+            doneToast: "Shart bajarildi va bazadan o‘chirildi!"
+          }
+        },
+        ru: {
+          tagline: "Бордовый неоновый лаунж", leaveRoomBtn: "Выйти", sitcomSubtitle: "Вечерний эфир игр на NovaArena!",
+          yourNameLabel: "Ваше имя", yourNamePlaceholder: "Введите никнейм...", enterRoomCodeLabel: "Код комнаты",
+          roomCodePlaceholder: "напр. NV84KZ", joinGameBtn: "Войти →", orLabel: "ИЛИ",
+          pickGameForRoomLabel: "1. Выберите 1 игру для создания комнаты", noneSelected: "Не выбрано",
+          createHostGameBtn: "✦ Создать комнату",
+          roomLimitHint: "1 активная комната на хоста • пауза 20с",
+          activeRoomLabel: "Код комнаты", playingAsLabel: "Игрок", copyCodeBtn: "Копировать", copyInviteBtn: "Ссылка",
+          allGamesBtn: "Все игры", closeRoomBtn: "✕ Закрыть", scoreboardTitle: "Таблица очков комнаты",
+          scoreboardDesc: "Только игроки этой комнаты (без ботов).", resetScoresBtn: "Сброс",
+          selectRoomGameTitle: "Выберите игру", selectRoomGameDesc: "Все игры работают внутри изолированной комнаты.",
+          launchBtn: "Запуск →", gameBombTitle: "Шартли Бомба",
+          gameBombDesc: "3 условия на игрока, передача бомбы, случайный штраф, удаление.",
+          gameMafiaTitle: "Мафия", gameMafiaDesc: "Случайные роли и общая фаза День/Ночь.",
+          gameDurakTitle: "Дурак", gameDurakDesc: "Классические карты с козырем и столом.",
+          gameEmojiTitle: "Фильм / Сериал Эмодзи", gameEmojiDesc: "15 раундов от лёгкого к сложному.",
+          bombWriteTitle: "Напишите 3 условия для комнаты", saveConditionsBtn: "Сохранить 3 условия",
+          startBombBtn: "💣 Запустить бомбу", passBombBtn: "⚡ Передать бомбу", completedBtn: "✓ Выполнено (Удалить и далее)",
+          allConditionsDone: "Все условия закончились!", roundTwoPrompt: "Начать Round Two?",
+          waitingHostRoundTwo: "Ожидание решения хоста...",
+          switchPhaseBtn: "День / Ночь", dealMafiaBtn: "🎲 Раздать роли", yourSecretRole: "Ваша секретная роль",
+          deckLabel: "Колода", trumpLabel: "Козырь", shuffleBtn: "↻ Перемешать", bitaBtn: "Бито", takeBtn: "Взять",
+          newEmojiBtn: "Новые 15 раундов", emojiPlaceholder: "Введите название...", guessBtn: "Угадать", revealBtn: "Ответ", nextBtn: "Далее →",
+          bomb: {
+            p1: "Расскажи неловкую тайну...", p2: "Покажи последний скриншот...", p3: "Позвони кому-то на громкой связи...",
+            holder: "У кого бомба", exploded: "Взорвалось у",
+            roundInfo: (r, left) => `Раунд ${r} • Осталось условий: ${left}`,
+            submitted: (sub, total, pool) => `Сдали: ${sub}/${total} • В базе: ${pool}`,
+            needAll: "Заполните все 3 условия!", saved: "3 условия добавлены!",
+            wrongTurn: "Передать бомбу может только текущий владелец!",
+            doneToast: "Условие выполнено и удалено!"
+          }
+        }
+      };
+
+      const GAME_NAMES = {
+        bomb: { en: "Shartli Bomba", uz: "Shartli Bomba", ru: "Шартли Бомба" },
+        mafia: { en: "Mafia", uz: "Mafiya", ru: "Мафия" },
+
+        durak: { en: "Durak", uz: "Durak", ru: "Дурак" },
+        emoji: { en: "Movie / Series Emoji", uz: "Film / Serial Emoji", ru: "Фильм / Сериал Эмодзи" }
+      };
+
+      const SITCOM_HELLOS = {
+        en: [
+          { word: "Hello!", badge: "RETRO POP" },
+          { word: "What’s the vibe?", badge: "NEON GLITCH" },
+          { word: "Game On!", badge: "VELVET GLOW" }
+        ],
+        uz: [
+          { word: "Salom!", badge: "VELVET GLOW" },
+          { word: "Kechki shou!", badge: "RETRO POP" },
+          { word: "O‘yinlar vaqti!", badge: "PRISMA TV" }
+        ],
+        ru: [
+          { word: "Привет!", badge: "NEON GLITCH" },
+          { word: "Вечерний эфир!", badge: "PRISMA TV" },
+          { word: "Погнали!", badge: "RETRO POP" }
+        ]
+      };
+      let sitcomIdx = 0;
+
+      const playerId = sessionStorage.getItem("na_pid") || ("p_" + Math.random().toString(36).slice(2, 10));
+      sessionStorage.setItem("na_pid", playerId);
+
+      const state = {
+        lang: "en", selectedGameForRoom: null, roomCode: "", playerName: "Player", isHost: false,
+        roomData: null, roomRef: null, timerInterval: null,
+        durak: { deck: [], trump: "♠", playerHand: [], rivalHand: [], table: [], turn: "player" },
+        emoji: { pool: [], index: 0 }
+      };
+
+      function tBomb() { return (I18N[state.lang] || I18N.en).bomb; }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add("hidden"), 2500);
+      }
+
+      function selectGameForRoom(gameKey) {
+        state.selectedGameForRoom = gameKey;
+        ["bomb", "mafia", "durak", "emoji"].forEach(k => {
+          const btn = document.getElementById("pick-game-" + k);
+          if (!btn) return;
+          const active = k === gameKey;
+          btn.className = active
+            ? "p-3 rounded-xl text-left bg-amber-500/20 border-2 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.25)] transition"
+            : "p-3 rounded-xl text-left bg-[#160208]/90 border border-rose-500/35 hover:border-amber-400 transition";
+        });
+        updateSelectedGameBadge();
+      }
+
+      function updateSelectedGameBadge() {
+        const badge = document.getElementById("selected-game-badge");
+        if (!badge) return;
+
+        const dict = I18N[state.lang] || I18N.en;
+        if (!state.selectedGameForRoom) {
+          badge.textContent = dict.noneSelected;
+        } else {
+          badge.textContent = GAME_NAMES[state.selectedGameForRoom]?.[state.lang] || state.selectedGameForRoom;
+        }
+      }
+
+      function setLanguage(lang) {
+        state.lang = lang;
+        ["en", "ru", "uz"].forEach(c => {
+          const b = document.getElementById("lang-" + c);
+          if (b) b.className = `px-3 py-1 rounded-lg text-xs font-extrabold transition ${c === lang ? "bg-rose-600 text-white" : "text-rose-200/70 hover:text-white"}`;
+        });
+        const dict = I18N[lang] || I18N.en;
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+          const k = el.getAttribute("data-i18n");
+          if (dict[k]) el.textContent = dict[k];
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+          const k = el.getAttribute("data-i18n-placeholder");
+          if (dict[k]) el.placeholder = dict[k];
+        });
+        updateSelectedGameBadge();
+        const b = dict.bomb;
+        document.getElementById("bomb-c1").placeholder = b.p1;
+        document.getElementById("bomb-c2").placeholder = b.p2;
+        document.getElementById("bomb-c3").placeholder = b.p3;
+        document.getElementById("bomb-holder-prefix").textContent = b.holder;
+        if (state.roomData?.bomb) syncBombUI(state.roomData.bomb);
+        
+        sitcomIdx = 0;
+        updateSitcomWord();
+      }
+
+      function setSitcomStyle(idx) {
+        const list = SITCOM_HELLOS[state.lang] || SITCOM_HELLOS.en;
+        const el = document.getElementById("sitcom-hello-word");
+        el.className = `hello-word hello-style-${idx} text-5xl sm:text-7xl font-extrabold select-none`;
+        document.getElementById("sitcom-style-badge").textContent = list[idx % list.length].badge;
+      }
+
+      function updateSitcomWord() {
+        const list = SITCOM_HELLOS[state.lang] || SITCOM_HELLOS.en;
+        const item = list[sitcomIdx % list.length];
+        const el = document.getElementById("sitcom-hello-word");
+        if (!el) return;
+        el.textContent = item.word;
+        document.getElementById("sitcom-style-badge").textContent = item.badge;
+      }
+
+      setInterval(() => {
+        const list = SITCOM_HELLOS[state.lang] || SITCOM_HELLOS.en;
+        sitcomIdx = (sitcomIdx + 1) % list.length;
+        updateSitcomWord();
+        const el = document.getElementById("sitcom-hello-word");
+        if (!el) return;
+        el.style.animation = "none";
+        void el.offsetWidth;
+
+        el.style.animation = "sitcomPop 0.55s ease";
+      }, 3000);
+
+      function roomStorageKey(code) { return "na_room_" + code; }
+      function readLocalRoom(code) {
+        try { return JSON.parse(localStorage.getItem(roomStorageKey(code)) || "null"); } catch { return null; }
+      }
+      function writeLocalRoom(code, data) {
+        if (!data) localStorage.removeItem(roomStorageKey(code));
+        else localStorage.setItem(roomStorageKey(code), JSON.stringify(data));
+        localBus?.postMessage({ type: "room_update", code, data });
+      }
+      function listAllLocalRooms() {
+        const out = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("na_room_")) {
+            const r = readLocalRoom(k.replace("na_room_", ""));
+            if (r) out.push(r);
+          }
+        }
+        return out;
+      }
+
+      async function fetchRoomOnce(code) {
+        if (db) {
+          try {
+            const snap = await db.ref("rooms/" + code).get();
+            return snap.exists() ? snap.val() : null;
+          } catch (e) {
+            console.warn("Firebase read fallback to local:", e);
+          }
+        }
+        return readLocalRoom(code);
+      }
+
+      async function hasActiveHostedRoom() {
+        if (db) {
+          try {
+            const snap = await db.ref("rooms").orderByChild("hostId").equalTo(playerId).get();
+            if (snap.exists()) {
+              let found = null;
+              snap.forEach(ch => { const val = ch.val(); if (val && val.status === "open") found = val; });
+              if (found) return found;
+            }
+          } catch (e) {
+            console.warn("Firebase query fallback to local:", e);
+          }
+        }
+        return listAllLocalRooms().find(r => r.hostId === playerId && r.status === "open") || null;
+      }
+
+      async function updateRoomPath(path, updater) {
+        const code = state.roomCode;
+        if (!code) return;
+        if (db) {
+          try {
+            await db.ref(`rooms/${code}/${path}`).transaction(curr => updater(curr));
+            return;
+          } catch (e) {
+
+            console.warn("Firebase update fallback to local:", e);
+          }
+        }
+        const room = readLocalRoom(code);
+        if (!room) return;
+        const parts = path ? path.split("/") : [];
+        if (!parts.length) { writeLocalRoom(code, updater(room)); return; }
+        let cursor = room;
+        for (let i = 0; i < parts.length - 1; i++) {
+          cursor[parts[i]] = cursor[parts[i]] || {};
+          cursor = cursor[parts[i]];
+        }
+        const last = parts[parts.length - 1];
+        const nextVal = updater(cursor[last] ?? null);
+        if (nextVal === undefined || nextVal === null) delete cursor[last];
+        else cursor[last] = nextVal;
+        writeLocalRoom(code, room);
+      }
+
+      function subscribeRoom(code, onData) {
+        if (state.roomRef && db) state.roomRef.off();
+        if (db) {
+          state.roomRef = db.ref("rooms/" + code);
+          state.roomRef.on("value", snap => {
+            const val = snap.val();
+            if (val) onData(val);
+            else {
+              const localVal = readLocalRoom(code);
+              if (localVal) onData(localVal);
+            }
+          });
+        } else {
+          onData(readLocalRoom(code));
+          if (localBus) {
+            localBus.onmessage = (ev) => {
+              if (ev.data?.type === "room_update" && ev.data.code === code) onData(ev.data.data);
+            };
+          }
+        }
+      }
+
+      async function createHostGame() {
+        if (!state.selectedGameForRoom) {
+          return showToast(state.lang === 'uz' ? "Avval 1 ta o‘yinni tanlang!" : state.lang === 'ru' ? "Сначала выберите 1 игру!" : "Choose 1 game first!");
+        }
+        const COOLDOWN_MS = 20000;
+        const lastCreated = Number(sessionStorage.getItem("na_last_room_ts") || 0);
+        const diff = Date.now() - lastCreated;
+        if (diff < COOLDOWN_MS) return showToast(`${Math.ceil((COOLDOWN_MS - diff) / 1000)}s kuting.`);
+        const name = (document.getElementById("entry-name-input").value || "").trim() || "Host";
+        const existingHostRoom = await hasActiveHostedRoom();
+        if (existingHostRoom) {
+          attachToRoom(existingHostRoom.code, name, true, existingHostRoom.activeGame || state.selectedGameForRoom);
+          return showToast(`Faol xonangiz: ${existingHostRoom.code}`);
+        }
+        let code = "";
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const candidate = "NV" + Math.random().toString(36).substring(2, 6).toUpperCase();
+          if (!(await fetchRoomOnce(candidate))) { code = candidate; break; }
+
+        }
+        if (!code) return showToast("Kod yaratib bo‘lmadi.");
+        const chosenGame = state.selectedGameForRoom;
+        const initialRoom = {
+          code, hostId: playerId, status: "open", activeGame: chosenGame,
+          mafiaPhase: { night: 1, isNight: true },
+          players: { [playerId]: { id: playerId, name, score: 0, isHost: true, joinedAt: Date.now() } },
+          bomb: { round: 1, phase: "writing", holderId: null, endsAt: 0, victimId: null, currentCondition: null, submittedBy: {}, conditions: {} }
+        };
+        writeLocalRoom(code, initialRoom);
+        if (db) {
+          try {
+            await db.ref("rooms/" + code).set(initialRoom);
+          } catch (e) {
+            console.error("Firebase set error:", e);
+            showToast("Firebase yozishda xato: " + (e.message || e));
+          }
+        }
+        sessionStorage.setItem("na_last_room_ts", String(Date.now()));
+        attachToRoom(code, name, true, chosenGame);
+        showToast(`Xona yaratildi: ${code}`);
+      }
+
+      async function joinHostedRoomFromLobby() {
+        const name = (document.getElementById("entry-name-input").value || "").trim() || "Player";
+        const code = (document.getElementById("entry-room-input").value || "").trim().toUpperCase();
+        if (code.length < 4) return showToast("To‘g‘ri xona kodini kiriting");
+        const existing = await fetchRoomOnce(code);
+        if (!existing || existing.status === "closed") return showToast("Xona topilmadi yoki yopilgan.");
+        const isRoomHost = existing.hostId === playerId;
+        const roomCopy = Object.assign({}, existing);
+        roomCopy.players = Object.assign({}, existing.players || {});
+        if (!roomCopy.players[playerId]) {
+          roomCopy.players[playerId] = {
+            id: playerId, name, score: 0, isHost: isRoomHost, joinedAt: Date.now()
+          };
+        }
+        writeLocalRoom(code, roomCopy);
+        await updateRoomPath(`players/${playerId}`, curr => curr || {
+          id: playerId, name, score: 0, isHost: isRoomHost, joinedAt: Date.now()
+        });
+        attachToRoom(code, name, isRoomHost, existing.activeGame || null);
+        showToast(`Xonaga kirdingiz: ${code}`);
+      }
+
+      function attachToRoom(code, name, isHost, initialGame = null) {
+        state.roomCode = code;
+        state.playerName = name;
+        state.isHost = isHost;
+        document.getElementById("page-1").classList.add("hidden");
+        document.getElementById("page-2").classList.remove("hidden");
+        document.getElementById("header-back-lobby-btn").classList.remove("hidden");
+        document.getElementById("current-room-code").textContent = code;
+        document.getElementById("current-player-name").textContent = name;
+        const cached = readLocalRoom(code);
+        if (cached) handleRoomSnapshot(cached);
+        else if (initialGame) openRoomGame(initialGame, false);
+        subscribeRoom(code, handleRoomSnapshot);
+      }
+
+
+      function handleRoomSnapshot(room) {
+        if (!room || room.status === "closed") {
+          showToast("Xona host tomonidan yopildi.");
+          leaveRoomToLobby(true);
+          return;
+        }
+        state.roomData = room;
+        state.isHost = room.hostId === playerId;
+        document.getElementById("host-badge").classList.toggle("hidden", !state.isHost);
+        document.getElementById("host-close-room-btn").classList.toggle("hidden", !state.isHost);
+        document.getElementById("host-score-controls").classList.toggle("hidden", !state.isHost);
+        renderScoreboard(room.players || {});
+        syncMafiaPhaseUI(room.mafiaPhase || { night: 1, isNight: true });
+        syncMafiaRoleUI(room.mafiaRoles?.[playerId] || null);
+        syncBombUI(room.bomb || {});
+        if (room.activeGame && document.getElementById("stage-" + room.activeGame)?.classList.contains("hidden")) {
+          openRoomGame(room.activeGame, false);
+        }
+      }
+
+      async function kickPlayer(targetId) {
+        if (!state.isHost || targetId === playerId) return;
+        await updateRoomPath(`players/${targetId}`, () => null);
+        showToast("O‘yinchi xonadan chiqarildi.");
+      }
+
+      async function closeRoomAsHost() {
+        if (!state.isHost) return;
+        await updateRoomPath("status", () => "closed");
+        if (db) {
+          try { await db.ref("rooms/" + state.roomCode).remove(); } catch {}
+        }
+        writeLocalRoom(state.roomCode, null);
+        leaveRoomToLobby(true);
+      }
+
+      function leaveRoomToLobby(skipRemove) {
+        clearInterval(state.timerInterval);
+        if (!skipRemove && state.roomCode && !state.isHost) updateRoomPath(`players/${playerId}`, () => null);
+        if (state.roomRef && db) state.roomRef.off();
+        state.roomCode = "";
+        state.roomData = null;
+        returnToRoomGames(false);
+        document.getElementById("page-2").classList.add("hidden");
+        document.getElementById("page-1").classList.remove("hidden");
+        document.getElementById("header-back-lobby-btn").classList.add("hidden");
+      }
+
+      function copyRoomCode() { navigator.clipboard?.writeText(state.roomCode); showToast(`Kod: ${state.roomCode}`); }
+      function copyRoomInviteLink() {
+        const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomCode)}`;
+        navigator.clipboard?.writeText(url);
+        showToast("Havola nusxalandi");
+      }
+
+      function renderScoreboard(playersObj) {
+        const list = Object.values(playersObj).sort((a, b) => (b.score || 0) - (a.score || 0));
+        document.getElementById("room-players-count-badge").textContent = `${list.length} players`;
+        document.getElementById("room-scoreboard-rows").innerHTML = list.map(p => `
+
+          <div class="rounded-xl bg-[#180309] border ${p.id === playerId ? "border-cyan-400/60" : "border-amber-400/25"} p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-white">${escapeHtml(p.name)} ${p.isHost ? "👑" : ""}</div>
+              <div class="text-xs text-amber-300 font-extrabold">${p.score || 0} pts</div>
+            </div>
+            ${state.isHost ? `
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="adjustPlayerScore('${p.id}', -1)" class="px-2 py-1 rounded-lg bg-rose-900/80 text-xs font-bold">-1</button>
+                <button type="button" onclick="adjustPlayerScore('${p.id}', 1)" class="px-2 py-1 rounded-lg bg-cyan-800/80 text-xs font-bold">+1</button>
+                ${p.id !== playerId ? `<button type="button" onclick="kickPlayer('${p.id}')" class="px-2 py-1 rounded-lg bg-red-600/80 text-xs font-bold" title="Remove player">✕</button>` : ""}
+              </div>
+            ` : ""}
+          </div>
+        `).join("");
+      }
+
+      async function adjustPlayerScore(pid, delta) { if (state.isHost) await updateRoomPath(`players/${pid}/score`, s => (s || 0) + delta); }
+      async function resetAllScores() {
+        if (!state.isHost || !state.roomData?.players) return;
+        for (const pid of Object.keys(state.roomData.players)) await updateRoomPath(`players/${pid}/score`, () => 0);
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      }
+
+      function openRoomGame(game, sync = true) {
+        document.getElementById("room-games-grid-view").classList.add("hidden");
+        document.getElementById("hub-back-games-btn").classList.remove("hidden");
+        ["bomb", "mafia", "durak", "emoji"].forEach(g => document.getElementById("stage-" + g).classList.toggle("hidden", g !== game));
+        if (sync && state.isHost) updateRoomPath("activeGame", () => game);
+        if (game === "durak" && !state.durak.playerHand.length) startDurakMatch();
+        if (game === "emoji" && !state.emoji.pool.length) startEmojiMatch();
+      }
+
+      function returnToRoomGames(sync = true) {
+        document.getElementById("room-games-grid-view").classList.remove("hidden");
+        document.getElementById("hub-back-games-btn").classList.add("hidden");
+        ["bomb", "mafia", "durak", "emoji"].forEach(g => document.getElementById("stage-" + g).classList.add("hidden"));
+        if (sync && state.isHost) updateRoomPath("activeGame", () => null);
+      }
+
+      async function submitBombConditions() {
+        const m = tBomb();
+        const c1 = document.getElementById("bomb-c1").value.trim();
+        const c2 = document.getElementById("bomb-c2").value.trim();
+        const c3 = document.getElementById("bomb-c3").value.trim();
+        if (!c1 || !c2 || !c3) return showToast(m.needAll);
+        const items = [c1, c2, c3].map((text, idx) => ({ id: `${playerId}_${Date.now()}_${idx}`, text, authorId: playerId }));
+        await updateRoomPath("bomb/conditions", curr => {
+          const next = Object.assign({}, curr || {});
+          items.forEach(it => { next[it.id] = it; });
+          return next;
+        });
+
+        await updateRoomPath(`bomb/submittedBy/${playerId}`, () => true);
+        document.getElementById("bomb-c1").value = "";
+        document.getElementById("bomb-c2").value = "";
+        document.getElementById("bomb-c3").value = "";
+        showToast(m.saved);
+      }
+
+      async function startBombGameAsHost() {
+        if (!state.isHost) return;
+        const bomb = state.roomData?.bomb || {};
+        if (!Object.keys(bomb.conditions || {}).length) return;
+        const playerIds = Object.keys(state.roomData.players || {});
+        const holderId = playerIds[Math.floor(Math.random() * playerIds.length)];
+        const endsAt = Date.now() + (12 + Math.floor(Math.random() * 14)) * 1000;
+        await updateRoomPath("bomb", () => ({
+          round: bomb.round || 1, phase: "active", holderId, endsAt,
+          victimId: null, currentCondition: null,
+          submittedBy: bomb.submittedBy || {}, conditions: bomb.conditions || {}
+        }));
+      }
+
+      async function passBombToRandomPlayer() {
+        const bomb = state.roomData?.bomb;
+        if (!bomb || bomb.phase !== "active") return;
+        if (bomb.holderId !== playerId) return showToast(tBomb().wrongTurn);
+        const others = Object.keys(state.roomData.players || {}).filter(id => id !== playerId);
+        const pool = others.length ? others : [playerId];
+        await updateRoomPath("bomb/holderId", () => pool[Math.floor(Math.random() * pool.length)]);
+      }
+
+      async function triggerBombExplosionIfHost() {
+        if (!state.isHost) return;
+        const bomb = state.roomData?.bomb;
+        if (!bomb || bomb.phase !== "active") return;
+        const entries = Object.entries(bomb.conditions || {});
+        if (!entries.length) return updateRoomPath("bomb/phase", () => "finished");
+        const [condId, condObj] = entries[Math.floor(Math.random() * entries.length)];
+        await updateRoomPath("bomb", curr => ({
+          ...(curr || {}), phase: "penalty", victimId: bomb.holderId, currentCondition: { id: condId, text: condObj.text }
+        }));
+      }
+
+      async function completeBombCondition() {
+        const bomb = state.roomData?.bomb;
+        if (!bomb || bomb.phase !== "penalty") return;
+        if (!state.isHost && bomb.victimId !== playerId) return;
+        const condId = bomb.currentCondition?.id;
+        const victimId = bomb.victimId;
+        const remaining = Object.assign({}, bomb.conditions || {});
+        if (condId) delete remaining[condId];
+        if (victimId) await updateRoomPath(`players/${victimId}/score`, s => (s || 0) + 1);
+        showToast(tBomb().doneToast);
+        if (!Object.keys(remaining).length) {
+          await updateRoomPath("bomb", curr => ({ ...(curr || {}), conditions: {}, currentCondition: null, phase: "finished" }));
+        } else {
+          const playerIds = Object.keys(state.roomData.players || {});
+          const nextHolder = playerIds[Math.floor(Math.random() * playerIds.length)];
+          const endsAt = Date.now() + (12 + Math.floor(Math.random() * 14)) * 1000;
+          await updateRoomPath("bomb", curr => ({
+            ...(curr || {}), conditions: remaining, currentCondition: null, victimId: null, holderId: nextHolder, endsAt, phase: "active"
+
+          }));
+        }
+      }
+
+      async function startRoundTwo() {
+        if (!state.isHost) return;
+        const nextRound = (state.roomData?.bomb?.round || 1) + 1;
+        await updateRoomPath("bomb", () => ({
+          round: nextRound, phase: "writing", holderId: null, endsAt: 0,
+          victimId: null, currentCondition: null, submittedBy: {}, conditions: {}
+        }));
+        showToast(`Round ${nextRound}`);
+      }
+
+      function syncBombUI(bomb) {
+        const m = tBomb();
+        const condCount = Object.keys(bomb.conditions || {}).length;
+        const subCount = Object.keys(bomb.submittedBy || {}).length;
+        const pCount = Object.keys(state.roomData?.players || {}).length;
+        document.getElementById("bomb-round-label").textContent = m.roundInfo(bomb.round || 1, condCount);
+        document.getElementById("bomb-phase-pill").textContent = (bomb.phase || "writing").toUpperCase();
+        document.getElementById("bomb-submitted-status").textContent = m.submitted(subCount, pCount, condCount);
+        document.getElementById("bomb-start-btn").classList.toggle("hidden", !(state.isHost && condCount > 0));
+        const phase = bomb.phase || "writing";
+        document.getElementById("bomb-writing-box").classList.toggle("hidden", phase !== "writing");
+        document.getElementById("bomb-active-box").classList.toggle("hidden", phase !== "active");
+        document.getElementById("bomb-penalty-box").classList.toggle("hidden", phase !== "penalty");
+        document.getElementById("bomb-round-two-box").classList.toggle("hidden", phase !== "finished");
+        clearInterval(state.timerInterval);
+        if (phase === "active") {
+          const holder = state.roomData?.players?.[bomb.holderId];
+          document.getElementById("bomb-holder-name").textContent = holder?.name || "-";
+          document.getElementById("bomb-pass-btn").classList.toggle("hidden", bomb.holderId !== playerId);
+          const tick = () => {
+            const left = Math.max(0, Math.ceil(((bomb.endsAt || 0) - Date.now()) / 1000));
+            document.getElementById("bomb-timer-display").textContent = `${left}s`;
+            if (left <= 0) { clearInterval(state.timerInterval); triggerBombExplosionIfHost(); }
+          };
+          tick();
+          state.timerInterval = setInterval(tick, 250);
+        } else if (phase === "penalty") {
+          const victim = state.roomData?.players?.[bomb.victimId];
+          document.getElementById("bomb-victim-label").textContent = `${m.exploded}: ${victim?.name || "-"}`;
+          document.getElementById("bomb-current-condition").textContent = bomb.currentCondition?.text || "-";
+        } else if (phase === "finished") {
+          document.getElementById("bomb-host-round-two-controls").classList.toggle("hidden", !state.isHost);
+          document.getElementById("bomb-guest-wait-msg").classList.toggle("hidden", state.isHost);
+        }
+      }
+
+      function syncMafiaPhaseUI(mp) {
+        document.getElementById("mafia-room-phase-pill").textContent = mp.isNight ? `🌙 Night ${mp.night}` : `☀️ Day ${mp.night}`;
+      }
+
+      async function toggleMafiaRoomPhase() {
+        const mp = state.roomData?.mafiaPhase || { night: 1, isNight: true };
+        await updateRoomPath("mafiaPhase", () => mp.isNight ? { night: mp.night, isNight: false } : { night: mp.night + 1, isNight: true });
+      }
+
+
+      async function dealMafiaToRoomPlayers() {
+        if (!state.isHost) return;
+        const ids = Object.keys(state.roomData?.players || {});
+        const pool = ["Don", "Mafia", "Detective", "Doctor"];
+        const vals = ids.map((_, i) => i < pool.length ? pool[i] : "Villager").sort(() => Math.random() - 0.5);
+        const roles = {};
+        ids.forEach((id, i) => { roles[id] = vals[i]; });
+        await updateRoomPath("mafiaRoles", () => roles);
+      }
+
+      function syncMafiaRoleUI(role) {
+        const card = document.getElementById("mafia-my-role-card");
+        card.classList.toggle("hidden", !role);
+        if (role) document.getElementById("mafia-my-role-text").textContent = role;
+      }
+
+      const RANKS = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+      const SUITS = ["♠", "♥", "♦", "♣"];
+
+      function startDurakMatch() {
+        const deck = [];
+        for (const s of SUITS) RANKS.forEach((r, v) => deck.push({ r, s, v }));
+        deck.sort(() => Math.random() - 0.5);
+        state.durak = { deck, trump: deck[deck.length - 1].s, playerHand: deck.splice(0, 6), rivalHand: deck.splice(0, 6), table: [], turn: "player" };
+        renderDurak();
+      }
+
+      function cardHTML(c, clickable) {
+        const red = c.s === "♥" || c.s === "♦";
+        const isTrump = c.s === state.durak.trump;
+        return `<div ${clickable ? `onclick="playDurakCard('${c.r}','${c.s}')"` : ""} class="playing-card ${red ? "red" : "black"} ${isTrump ? "trump-card" : ""}">
+          <div class="card-corner"><span>${c.r}</span><span>${c.s}</span></div>
+          <div class="card-pip-center">${c.s}</div>
+          <div class="card-corner card-corner-bottom"><span>${c.r}</span><span>${c.s}</span></div>
+        </div>`;
+      }
+
+      function renderDurak() {
+        const d = state.durak;
+        document.getElementById("durak-deck-count").textContent = d.deck.length;
+        document.getElementById("durak-trump-pip").textContent = d.trump;
+        document.getElementById("durak-rival-cards").innerHTML = d.rivalHand.map(() => '<div class="playing-card back"></div>').join("");
+        document.getElementById("durak-player-cards").innerHTML = d.playerHand.map(c => cardHTML(c, true)).join("");
+        document.getElementById("durak-table-pairs").innerHTML = d.table.map(p => `<div class="flex flex-col items-center gap-1">${cardHTML(p.attack, false)}${p.defense ? cardHTML(p.defense, false) : ""}</div>`).join("");
+        document.getElementById("durak-bita-btn").classList.toggle("hidden", d.table.length === 0);
+        document.getElementById("durak-take-btn").classList.toggle("hidden", d.table.length === 0);
+        document.getElementById("durak-status-line").textContent = "Your attack turn";
+      }
+
+      function playDurakCard(r, s) {
+        const d = state.durak;
+        const idx = d.playerHand.findIndex(c => c.r === r && c.s === s);
+        if (idx === -1) return;
+        const [card] = d.playerHand.splice(idx, 1);
+        d.table.push({ attack: card, defense: null });
+
+        const defIdx = d.rivalHand.findIndex(c => (c.s === card.s && c.v > card.v) || (c.s === d.trump && card.s !== d.trump));
+        if (defIdx !== -1) d.table[d.table.length - 1].defense = d.rivalHand.splice(defIdx, 1)[0];
+        while (d.playerHand.length < 6 && d.deck.length) d.playerHand.push(d.deck.pop());
+        while (d.rivalHand.length < 6 && d.deck.length) d.rivalHand.push(d.deck.pop());
+        renderDurak();
+      }
+
+      function durakPassBita() { state.durak.table = []; renderDurak(); }
+      function durakTakeTable() {
+        state.durak.table.forEach(p => { state.durak.playerHand.push(p.attack); if (p.defense) state.durak.playerHand.push(p.defense); });
+        state.durak.table = [];
+        renderDurak();
+      }
+
+      const EMOJI_BANK = [
+        { title: "Titanic", diff: "Easy", emojis: "🚢❄️💔" }, { title: "The Matrix", diff: "Easy", emojis: "🕶️💊🟢" },
+        { title: "Finding Nemo", diff: "Easy", emojis: "🐠🔍🌊" }, { title: "Jurassic Park", diff: "Easy", emojis: "🦖🏝️🧬" },
+        { title: "Harry Potter", diff: "Easy", emojis: "⚡🦉🏰" }, { title: "Stranger Things", diff: "Medium", emojis: "🚲🔦👾" },
+        { title: "Breaking Bad", diff: "Medium", emojis: "🧪🚐🌵" }, { title: "Squid Game", diff: "Medium", emojis: "🟥🔺🟢" },
+        { title: "Inception", diff: "Medium", emojis: "🌀💤🏙️" }, { title: "Game of Thrones", diff: "Medium", emojis: "🐉⚔️❄️" },
+        { title: "The Shining", diff: "Hard", emojis: "🪓🚪🏨" }, { title: "Dark", diff: "Hard", emojis: "🕳️⏳☢️" },
+        { title: "Memento", diff: "Hard", emojis: "📷🧠⏳" }, { title: "Severance", diff: "Hard", emojis: "🛗🧠✂️" },
+        { title: "Parasite", diff: "Hard", emojis: "🍑🪨🌧️" }
+      ];
+
+      function startEmojiMatch() {
+        const rank = { Easy: 0, Medium: 1, Hard: 2 };
+        const pool = [...EMOJI_BANK].sort(() => Math.random() - 0.5).slice(0, 15).sort((a, b) => rank[a.diff] - rank[b.diff]);
+        state.emoji = { pool, index: 0 };
+        renderEmojiRound();
+      }
+
+      function renderEmojiRound() {
+        const item = state.emoji.pool[state.emoji.index];
+        if (!item) return;
+        document.getElementById("emoji-round-badge").textContent = `Round ${state.emoji.index + 1} / ${state.emoji.pool.length} • ${item.diff}`;
+        document.getElementById("emoji-clues").textContent = item.emojis;
+        document.getElementById("emoji-guess-input").value = "";
+        document.getElementById("emoji-feedback").textContent = "";
+      }
+
+      function submitEmojiGuess() {
+        const item = state.emoji.pool[state.emoji.index];
+        const val = document.getElementById("emoji-guess-input").value.trim().toLowerCase();
+        if (!val) return;
+        const ok = item.title.toLowerCase().includes(val) && val.length >= 3;
+        document.getElementById("emoji-feedback").textContent = ok ? `✓ ${item.title}` : "?";
+      }
+
+      function revealEmojiAnswer() { document.getElementById("emoji-feedback").textContent = state.emoji.pool[state.emoji.index].title; }
+      function nextEmojiRound() { state.emoji.index = (state.emoji.index + 1) % state.emoji.pool.length; renderEmojiRound(); }
+
+      Object.assign(window, {
+        setLanguage, setSitcomStyle, selectGameForRoom, createHostGame, joinHostedRoomFromLobby,
+        leaveRoomToLobby, copyRoomCode, copyRoomInviteLink, openRoomGame,
+        returnToRoomGames, closeRoomAsHost, kickPlayer, adjustPlayerScore,
+
+        resetAllScores, submitBombConditions, startBombGameAsHost,
+        passBombToRandomPlayer, completeBombCondition, startRoundTwo,
+        toggleMafiaRoomPhase, dealMafiaToRoomPlayers, startDurakMatch,
+        playDurakCard, durakPassBita, durakTakeTable, startEmojiMatch,
+        submitEmojiGuess, revealEmojiAnswer, nextEmojiRound
+      });
+
+      setLanguage("en");
+      updateSitcomWord();
+      const urlRoom = new URLSearchParams(location.search).get("room");
+      if (urlRoom) document.getElementById("entry-room-input").value = urlRoom.toUpperCase();
+    })();
+  </script>
+</body>
+</html>
